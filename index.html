@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Recipe Sharing</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <div class="recipe-finder-container">
+        <h1>Recipe Sharing</h1>
+
+        <form id="search-form" class="search-box">
+            <input type="text" id="search-input" placeholder="Search by name (e.g., carrot)" required>
+            <button type="submit" id="search-button">Search</button>
+        </form>
+
+        <div class="random-button-container">
+            <button id="random-button" class="random-button">Get Random Recipe</button>
+        </div>
+
+        <div id="message-area" class="message">Search for a recipe or get a random one</div>
+
+        <div id="results-grid" class="results-grid">
+        </div>
+    </div>
+
+    <div id="recipe-modal" class="model-container hidden">
+        <div class="model-content">
+            <button id="model-close-btn" class="model-close-button">+</button>
+            <div id="recipe-details-content">
+            </div>
+        </div>
+    </div>
+
+    <script src="main.js"></script>
+</body>
+
+</html>
