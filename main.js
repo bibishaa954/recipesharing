@@ -1,136 +1,143 @@
-const searchAPIURL = "https://www.themealdb.com/api/json/v1/1/search.php?s=";
-const randomAPIURL = "https://www.themealdb.com/api/json/v1/1/random.php";
-const lookupAPIURL = "https://www.themealdb.com/api/json/v1/1/lookup.php?i=";
+const searchBtn = document.getElementById("searchBtn");
+const randomBtn = document.getElementById("randomBtn");
+const result = document.getElementById("result");
 
-const searchForm = document.getElementById('search-form');
-const searchInput = document.getElementById('search-input');
-const resultsGrid = document.getElementById('results-grid');
-const messageArea = document.getElementById('message-area');
-const model = document.getElementById('recipe-modal');
-const modelContent = document.getElementById('recipe-details-content');
-const modelCloseBtn = document.getElementById('model-close-btn');
+const contactForm = document.getElementById("contactForm");
+const message = document.getElementById("message");
 
-// --- Helper Functions ---
-function showMessage(message, isError = false, isLoading = false) {
-    messageArea.textContent = message;
-    messageArea.className = "message"; // reset
-    if (isError) messageArea.classList.add("error");
-    if (isLoading) messageArea.classList.add("loading");
-}
+// PAGE SWITCHING
+function showSection(sectionId) {
+    const pages = document.querySelectorAll(".page");
+    pages.forEach(page => page.style.display = "none");
+    document.getElementById(sectionId).style.display = "block";
 
-function clearMessage() {
-    messageArea.textContent = "";
-    messageArea.className = "message";
-}
-
-function showModel() {
-    model.classList.remove('hidden');
-    document.body.style.overflow = 'hidden';
-}
-
-function closeModel() {
-    model.classList.add('hidden');
-    document.body.style.overflow = '';
-}
-
-// --- Fetch & Display Logic ---
-async function searchRecipes(query) {
-    showMessage(`Searching for "${query}"...`, false, true);
-    resultsGrid.innerHTML = "";
-
-    try {
-        const response = await fetch(searchAPIURL + query);
-        const data = await response.json();
-        clearMessage();
-
-        if (data.meals) {
-            displayRecipes(data.meals);
-        } else {
-            showMessage(`No recipes found for "${query}"`, true);
-        }
-    } catch (err) {
-        showMessage("Something went wrong. Please try again.", true);
+    // Clear results when leaving home page
+    if (sectionId !== "home") {
+        result.innerHTML = "";
     }
 }
 
-async function getRandomRecipe() {
-    showMessage("Fetching a random recipe...", false, true);
-    resultsGrid.innerHTML = "";
-    try {
-        const response = await fetch(randomAPIURL);
-        const data = await response.json();
-        clearMessage();
-        displayRecipes(data.meals);
-    } catch (err) {
-        showMessage("Failed to fetch random recipe.", true);
-    }
-}
+// SEARCH RECIPES
+searchBtn.addEventListener("click", () => {
+    const query = document.getElementById("searchInput").value.trim();
 
-function displayRecipes(recipes) {
-    recipes.forEach(recipe => {
-        const recipeDiv = document.createElement('div');
-        recipeDiv.classList.add('recipe-item');
-        recipeDiv.dataset.id = recipe.idMeal;
-        recipeDiv.innerHTML = `
-            <img src="${recipe.strMealThumb}" alt="${recipe.strMeal}" loading="lazy">
-            <h3>${recipe.strMeal}</h3>
+    // Clear previous results
+    result.innerHTML = "";
+
+    // STOP fetching if input is empty
+    if (!query) {
+        result.innerHTML = "<p>Please type a recipe name to search.</p>";
+        return;
+    }
+
+    fetch(`https://www.themealdb.com/api/json/v1/1/search.php?s=${query}`)
+        .then(res => res.json())
+        .then(data => {
+            if (data.meals) {
+                displayMeals(data.meals);
+            } else {
+                result.innerHTML = `<p>No recipes found for "${query}"</p>`;
+            }
+        })
+        .catch(() => {
+            result.innerHTML = "<p>Error fetching recipes. Try again later.</p>";
+        });
+});
+
+// RANDOM RECIPE BUTTON
+randomBtn.addEventListener("click", () => {
+    result.innerHTML = ""; // clear old results
+
+    fetch("https://www.themealdb.com/api/json/v1/1/random.php")
+        .then(res => res.json())
+        .then(data => {
+            if (data.meals) {
+                displayMeals(data.meals);
+            } else {
+                result.innerHTML = "<p>Could not fetch a random recipe. Try again.</p>";
+            }
+        })
+        .catch(() => {
+            result.innerHTML = "<p>Error fetching random recipe. Try again later.</p>";
+        });
+});
+
+// DISPLAY MEALS
+function displayMeals(meals) {
+    result.innerHTML = ""; // clear before displaying
+
+    meals.forEach(meal => {
+        const mealDiv = document.createElement("div");
+        mealDiv.classList.add("meal-card");
+
+        mealDiv.innerHTML = `
+            <h3>${meal.strMeal}</h3>
+            <img src="${meal.strMealThumb}" alt="${meal.strMeal}">
+            <p><strong>Category:</strong> ${meal.strCategory}</p>
+            <p><strong>Area:</strong> ${meal.strArea}</p>
+            <p>${meal.strInstructions}</p>
         `;
-        resultsGrid.appendChild(recipeDiv);
+
+        result.appendChild(mealDiv);
     });
 }
 
-async function getRecipeDetails(id) {
-    showModel();
-    modelContent.innerHTML = `<p class="message loading">Loading details...</p>`;
-    
-    try {
-        const response = await fetch(lookupAPIURL + id);
-        const data = await response.json();
-        if (data.meals) {
-            displayRecipeDetails(data.meals[0]);
-        }
-    } catch (err) {
-        modelContent.innerHTML = `<p class="message error">Failed to load details.</p>`;
-    }
-}
-
-function displayRecipeDetails(recipe) {
-    const ingredients = [];
-    for (let i = 1; i <= 20; i++) {
-        const ingredient = recipe[`strIngredient${i}`];
-        const measure = recipe[`strMeasure${i}`];
-        if (ingredient && ingredient.trim()) {
-            ingredients.push(`<li>${measure ? measure : ''} ${ingredient}</li>`);
-        } else break;
-    }
-
-    modelContent.innerHTML = `
-        <h2>${recipe.strMeal}</h2>
-        <img src="${recipe.strMealThumb}" alt="${recipe.strMeal}">
-        <h3>Category: ${recipe.strCategory}</h3>
-        <h3>Area: ${recipe.strArea}</h3>
-        <h3>Ingredients</h3>
-        <ul>${ingredients.join('')}</ul>
-        <h3>Instructions</h3>
-        <p>${recipe.strInstructions.replace(/\r\n/g, '<br>')}</p>
-        ${recipe.strYoutube ? `<h3>Video Recipe</h3><div class="video-wrapper"><a href="${recipe.strYoutube}" target="_blank">Watch on YouTube</a></div>` : ''}
-        ${recipe.strSource ? `<div class="source-wrapper"><a href="${recipe.strSource}" target="_blank">View Original Source</a></div>` : ''}
-    `;
-}
-
-// --- Event Listeners ---
-searchForm.addEventListener('submit', (e) => {
+// CONTACT FORM
+contactForm.addEventListener("submit", function(e) {
     e.preventDefault();
-    const query = searchInput.value.trim();
-    if (query) searchRecipes(query);
+    message.innerText = "Message sent successfully!";
+    contactForm.reset();
 });
 
-document.getElementById('random-button').addEventListener('click', getRandomRecipe);
+// OPTIONAL: Load one random recipe on page load
+window.addEventListener("load", () => {
+    randomBtn.click();
+});
+// ================= LOGIN SYSTEM =================
 
-resultsGrid.addEventListener('click', (e) => {
-    const card = e.target.closest('.recipe-item');
-    if (card) getRecipeDetails(card.dataset.id);
+const loginForm = document.getElementById("loginForm");
+const loginMessage = document.getElementById("loginMessage");
+const logoutBtn = document.getElementById("logoutBtn");
+
+// Check login state on load
+window.addEventListener("load", () => {
+    const loggedIn = localStorage.getItem("loggedIn");
+
+    if (!loggedIn) {
+        showSection("login");
+    } else {
+        logoutBtn.style.display = "block";
+    }
 });
 
-modelCloseBtn.addEventListener('click', closeModel);
-model.addEventListener('click', (e) => { if (e.target === model) closeModel(); });
+// LOGIN (accept ANY username & password)
+loginForm.addEventListener("submit", function (e) {
+    e.preventDefault();
+
+    const user = document.getElementById("username").value.trim();
+    const pass = document.getElementById("password").value.trim();
+
+    if (user && pass) {
+        // save login info
+        localStorage.setItem("loggedIn", true);
+        localStorage.setItem("username", user);
+
+        loginMessage.style.color = "green";
+        loginMessage.innerText = `Welcome, ${user}! Login successful.`;
+
+        logoutBtn.style.display = "block";
+
+        setTimeout(() => {
+            showSection("home");
+        }, 800);
+    }
+});
+
+// LOGOUT
+logoutBtn.addEventListener("click", () => {
+    localStorage.removeItem("loggedIn");
+    localStorage.removeItem("username");
+
+    logoutBtn.style.display = "none";
+    showSection("login");
+});
